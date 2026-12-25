@@ -5,7 +5,7 @@
 [![GoDoc](https://img.shields.io/badge/godoc-reference-5272B4.svg?style=for-the-badge)](https://godoc.org/github.com/genuinetools/weather)
 [![Github All Releases](https://img.shields.io/github/downloads/genuinetools/weather/total.svg?style=for-the-badge)](https://github.com/genuinetools/weather/releases)
 
-Weather via the command line. Uses the [darksky.net](https://darksky.net) API so it's super accurate. Also includes any current weather alerts in the output.
+Weather via the command line. Uses the [Open-Meteo](https://open-meteo.com) API, so it needs no API key or server.
 
 ![Screenshot](screenshot.png)
 
@@ -14,14 +14,9 @@ Weather via the command line. Uses the [darksky.net](https://darksky.net) API so
 **Table of Contents**
 
 - [Installation](#installation)
-    - [Binaries](#binaries)
-    - [Via Go](#via-go)
-    - [Via Homebrew](#via-homebrew)
 - [Usage](#usage)
   - [Examples](#examples)
-- [Running the Server](#running-the-server)
-    - [Usage](#usage-1)
-    - [Running with Docker](#running-with-docker)
+- [Data Sources](#data-sources)
 - [Contributing](#contributing)
     - [Makefile Usage](#makefile-usage)
 
@@ -29,21 +24,15 @@ Weather via the command line. Uses the [darksky.net](https://darksky.net) API so
 
 ## Installation
 
-#### Binaries
-
-For installation instructions from binaries please visit the [Releases Page](https://github.com/genuinetools/weather/releases).
-
-#### Via Go
+Build from source, which needs [Go](https://go.dev):
 
 ```console
-$ go get github.com/genuinetools/weather
+$ make build
+$ ./weather
 ```
 
-#### Via Homebrew
-
-```console
-$ brew install darksky-weather
-```
+The upstream `genuinetools/weather` releases and packages use the Dark Sky API,
+which shut down in 2023, so they no longer work.
 
 ## Usage
 
@@ -55,19 +44,17 @@ Usage: weather <command>
 
 Flags:
 
-  -c              Get location for the ssh client (shorthand) (default: false)
-  -client         Get location for the ssh client (default: false)
-  -d              No. of days to get forecast (shorthand) (default: 0)
-  -days           No. of days to get forecast (default: 0)
-  -hide-icon      Hide the weather icons from being output (default: false)
-  -ignore-alerts  Ignore alerts in weather output (default: false)
-  -l              Location to get the weather (shorthand) (default: <none>)
-  -location       Location to get the weather (default: <none>)
-  -no-forecast    Hide the forecast for the next 16 hours (default: false)
-  -s              Weather API server uri (shorthand) (default: https://geocode.jessfraz.com)
-  -server         Weather API server uri (default: https://geocode.jessfraz.com)
-  -u              System of units (shorthand) (e.g. auto, us, si, ca, uk2) (default: auto)
-  -units          System of units (e.g. auto, us, si, ca, uk2) (default: auto)
+  -c             Get location for the ssh client (shorthand) (default: false)
+  --client       Get location for the ssh client (default: false)
+  -d             No. of days to get forecast (shorthand) (default: 0)
+  --days         No. of days to get forecast (default: 0)
+  --hide-icon    Hide the weather icons from being output (default: false)
+  --json         Print the forecast as JSON (default: false)
+  -l             Location to get the weather (shorthand) (default: <none>)
+  --location     Location to get the weather (default: <none>)
+  --no-forecast  Hide the forecast for the next 16 hours (default: false)
+  -u             System of units (shorthand) (e.g. auto, us, si, ca, uk2) (default: auto)
+  --units        System of units (e.g. auto, us, si, ca, uk2) (default: auto)
 
 Commands:
 
@@ -93,109 +80,35 @@ $ weather -l 10028 -d 3
 # or you can autolocate and get three days forecast
 $ weather -d 3
 
-# get the weather in Manhattan Beach, CA
-# even includes alerts
-$ weather -l "Manhattan Beach, CA"
-#                             .;odc
-#                           ;kXNNNO
-#                         .0NNO0NN:
-#                        'XNK; dNNl
-#                        KNX'  'XNK.
-#                       ,NNk    cXNK,
-#                       ,NNk     '0NNO:.
-#                     .'cXNXl;,.   ,xXNNKOxxxk0Xx
-#                 'lOXNNNNNNNNNNXOo'  ':oxkOXNNXc
-#               cKNNKd:'.    ..;d0NNKl    ,xXNK,
-#        .;:cclKNXd.              .oXNXxOXNNXl
-#    .cOXNNNNNNNO.                  .kNNNNNNNXOc.
-#   lXNXx;.    .                      .    .;dXNXo
-#  ONNd.                                       oXN0.
-# dNNo                                          cNNk
-# XNN.                                           NNX
-# 0NN'                                          .NNK
-# ;XN0.                                        .ONNc
-#  ;XNXo.                                    .lXNX:
-#   .oXNX0dlcclx0Xo.              .oXKxlccldOXNXd.
-#      ,lk0KXXK0xKNN0o;..    ..;o0NNKx0KXXX0ko,
-#                 'lOXNNNNNNNNNNXOo,
-#                     :x0XNNX0x:.
+# get the weather without the icon
+$ weather -l "New York, NY" --hide-icon
 #
+# Current weather is Rain in New York in New York for December 24 at 8:45pm EST
+# The temperature is 61.3°F, but it feels like 60.4°F
 #
-# Current weather is Partly Cloudy in Manhattan Beach in California for July 14 at 4:14am EDT
-# The temperature is 69.2°F, but it feels like 69.2°F
+#   Ugh! The dew point is 60.10°F
+#   Ick! The humidity is 96.00%
+#   The precipitation intensity of rain is 0.11 in/hr
+#   The precipitation probability is 84%
+#   The wind speed is 10.30 mph SSW
+#   The cloud coverage is 100.00%
+#   The visibility is 2.8 miles
+#   The pressure is 1000.2 mbar
 #
-# Special Weather Statement for Los Angeles, CA
-# ...THREAT OF MONSOONAL THUNDERSTORMS LATE TONIGHT THROUGH WEDNESDAY...
-# A STRONG UPPER LEVEL HIGH PRESSURE SYSTEM CURRENTLY CENTERED OVER NEVADA
-# WILL BRING INCREASING EAST TO SOUTHEAST FLOW OVER SOUTHERN
-# CALIFORNIA. AS A RESULT...A SIGNIFICANT SURGE OF MONSOONAL MOISTURE
-# WILL MOVE INTO SOUTHWEST CALIFORNIA LATE TONIGHT THROUGH WEDNESDAY.
-# THE GREATEST THREAT OF SHOWERS AND THUNDERSTORMS WILL BE ACROSS THE
-# MOUNTAINS AND ANTELOPE VALLEY LATE TONIGHT INTO TUESDAY. DUE TO THE
-# EASTERLY UPPER LEVEL FLOW ON MONDAY...THERE WILL ALSO BE A SLIGHT
-# CHANCE OF SHOWERS AND THUNDERSTORMS ACROSS MOST COASTAL AND VALLEY
-# AREAS.
-# THE DEEPER MONSOONAL MOISTURE WILL BRING THE POTENTIAL FOR BRIEF HEAVY
-# RAINFALL WITH STORMS THAT DEVELOP ON MONDAY AND TUESDAY...ESPECIALLY
-# ACROSS THE MOUNTAINS AND ANTELOPE VALLEY. WHILE STORMS ARE EXPECTED
-# TO BE FAST MOVING...THERE WILL BE THE POTENTIAL FOR LOCALIZED FLOODING
-# OF ROADWAYS AND ARROYOS. ON TUESDAY...THE THREAT OF THUNDERSTORMS IS
-# EXPECTED TO REMAIN CONFINED TO THE MOUNTAINS AND DESERTS. WITH WEAKER
-# UPPER LEVEL WINDS ON TUESDAY...STORMS WILL LIKELY MOVE SLOWER. AS A
-# RESULT...THERE WILL BE AN INCREASED THREAT OF FLASH FLOODING.
-# IT WILL NOT BE AS HOT ACROSS MUCH OF THE REGION TOMORROW DUE TO THE
-# INCREASED MOISTURE AND CLOUD COVERAGE...WITH INTERIOR SECTIONS
-# GENERALLY REMAINING IN THE 90S. HOWEVER...THERE WILL BE A
-# SIGNIFICANT INCREASE IN HUMIDITY ON MONDAY THAT WILL CONTINUE TO
-# BRING DISCOMFORT.
-# ANYONE PLANNING OUTDOOR ACTIVITIES IN THE MOUNTAINS AND DESERTS
-# DURING THE NEXT FEW DAYS SHOULD CAREFULLY MONITOR THE LATEST
-# NATIONAL WEATHER SERVICE FORECASTS AND STATEMENTS DUE TO THE
-# POTENTIAL HAZARDS ASSOCIATED WITH THUNDERSTORMS.
-#             Created: July 13 at 10:50pm EDT
-#             Expires: July 14 at 7:00pm EDT
+# Worst of the next 16 hours: Light Snow around 8am.
 #
-# Ick! The humidity is 85%
-# The nearest storm is 18 miles NE away
-# The wind speed is 3.96 mph SE
-# The cloud coverage is 35%
-# The visibility is 9.58 miles
-# The pressure is 1012.99 mbar
+# Rain chance: ▆▆ ▆▆ ▇▇ ██ ▇▇ ▇▇ ▇▇ ▇▇ ▇▇ ▇▇ ▇▇ ▆▆ ▆▆ ▃▃ ▁▁
+#              8p          12a         4a          8a
 ```
 
-## Running the Server
+## Data Sources
 
-API Server for `weather` command line tool. Connects to the [Google Geocode
-API](https://developers.google.com/maps/documentation/geocoding/intro)
-and [darksky.net API](https://darksky.net/dev/docs).
-
-#### Usage
-
-```bash
-$ weather server -h
-Usage: weather server [OPTIONS]
-
-Run a static UI server for a registry.
-
-Flags:
-
-  -cert            path to ssl cert (default: <none>)
-  -darksky-apikey  Key for darksky.net API (default: <none>)
-  -geocode-apikey  Key for Google Maps Geocode API (default: <none>)
-  -key             path to ssl key (default: <none>)
-  -port            port for server to run on (default: 1234)
-```
-
-#### Running with Docker
-
-```console
-$ docker run --restart always -d \
-    --name weather-server \
-    -p 1234:1234 \
-    r.j3ss.co/weather server \
-    --geocode-apikey "YOUR_GOOGLE_GEOCODING_APIKEY" \
-    --darksky-apikey "YOUR_DARKSKY.NET_APIKEY"
-```
+- Forecasts and place lookups: [Open-Meteo](https://open-meteo.com), licensed
+  under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The free API
+  is for [non-commercial use](https://open-meteo.com/en/terms), up to 10,000
+  calls a day.
+- Location from your IP address, when `-l` is not given:
+  [ipwho.is](https://ipwhois.io), up to 1,000 requests a day.
 
 ## Contributing
 

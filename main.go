@@ -16,20 +16,14 @@ import (
 	"github.com/mitchellh/colorstring"
 )
 
-const (
-	defaultServerURI string = "https://geocode.jessfraz.com"
-)
-
 var (
-	location     string
-	units        string
-	days         int
-	ignoreAlerts bool
-	hideIcon     bool
-	noForecast   bool
-	jsonOut      bool
-	server       string
-	client       bool
+	location   string
+	units      string
+	days       int
+	hideIcon   bool
+	noForecast bool
+	jsonOut    bool
+	client     bool
 
 	geo geocode.Geocode
 )
@@ -46,11 +40,6 @@ func main() {
 	p.GitCommit = version.GITCOMMIT
 	p.Version = version.VERSION
 
-	// Build the list of available commands.
-	p.Commands = []cli.Command{
-		&serverCommand{},
-	}
-
 	// Setup the global flags.
 	p.FlagSet = flag.NewFlagSet("global", flag.ExitOnError)
 	p.FlagSet.StringVar(&location, "location", "", "Location to get the weather")
@@ -62,26 +51,13 @@ func main() {
 	p.FlagSet.StringVar(&units, "units", "auto", "System of units (e.g. auto, us, si, ca, uk2)")
 	p.FlagSet.StringVar(&units, "u", "auto", "System of units (shorthand) (e.g. auto, us, si, ca, uk2)")
 
-	p.FlagSet.StringVar(&server, "server", defaultServerURI, "Weather API server uri")
-	p.FlagSet.StringVar(&server, "s", defaultServerURI, "Weather API server uri (shorthand)")
-
 	p.FlagSet.IntVar(&days, "days", 0, "No. of days to get forecast")
 	p.FlagSet.IntVar(&days, "d", 0, "No. of days to get forecast (shorthand)")
 
-	p.FlagSet.BoolVar(&ignoreAlerts, "ignore-alerts", false, "Ignore alerts in weather output")
 	p.FlagSet.BoolVar(&hideIcon, "hide-icon", false, "Hide the weather icons from being output")
 	p.FlagSet.BoolVar(&noForecast, "no-forecast", false, "Hide the forecast for the next 16 hours")
 
-	p.FlagSet.BoolVar(&jsonOut, "json", false, "Prints the raw JSON API response")
-
-	// Set the before function.
-	p.Before = func(ctx context.Context) error {
-		if len(server) < 1 {
-			return errors.New("please enter a weather API server uri or leave blank to use the default")
-		}
-
-		return nil
-	}
+	p.FlagSet.BoolVar(&jsonOut, "json", false, "Print the forecast as JSON")
 
 	// Set the main program action.
 	p.Action = func(ctx context.Context, args []string) error {
@@ -109,7 +85,7 @@ func main() {
 			}
 		} else {
 			// get geolocation data for the given location
-			geo, err = geocode.Locate(location, server)
+			geo, err = geocode.Locate(location)
 			if err != nil {
 				printError(err)
 			}
@@ -119,19 +95,17 @@ func main() {
 			printError(errors.New("latitude and longitude could not be determined so the weather will not be accurate"))
 		}
 
-		data := forecast.Request{
-			Latitude:  geo.Latitude,
-			Longitude: geo.Longitude,
-			Units:     units,
-			Exclude:   []string{"minutely"},
-		}
-		if noForecast {
-			data.Exclude = append(data.Exclude, "hourly")
-		}
-
-		fc, err := forecast.Get(fmt.Sprintf("%s/forecast", server), data)
+		fc, err := forecast.Get(forecast.Request{
+			Latitude:    geo.Latitude,
+			Longitude:   geo.Longitude,
+			Units:       units,
+			CountryCode: geo.CountryCode,
+		})
 		if err != nil {
 			printError(err)
+		}
+		if noForecast {
+			fc.Hourly = forecast.TimeDelimited{}
 		}
 
 		if jsonOut {
@@ -144,7 +118,7 @@ func main() {
 			return nil
 		}
 
-		if err := forecast.PrintCurrent(fc, geo, ignoreAlerts, hideIcon); err != nil {
+		if err := forecast.PrintCurrent(fc, geo, hideIcon); err != nil {
 			printError(err)
 		}
 
