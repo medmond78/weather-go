@@ -117,3 +117,19 @@ func TestForecast(t *testing.T) {
 		}
 	}
 }
+
+func TestTimesUseForecastLocation(t *testing.T) {
+	// Midnight on December 26 in Paris is still December 25 in New York.
+	const midnight = 1798239600
+	for _, f := range []Forecast{
+		{Timezone: "Europe/Paris", Offset: 1},
+		{Timezone: "Not/AZone", Offset: 1},
+	} {
+		if got, want := epochFormatDate(midnight, f.location()), "December 26 (Saturday)"; got != want {
+			t.Errorf("%s: got %q; want %q", f.Timezone, got, want)
+		}
+		if got, want := epochFormatHour(midnight, f.location()), "12a"; got != want {
+			t.Errorf("%s: got %q; want %q", f.Timezone, got, want)
+		}
+	}
+}

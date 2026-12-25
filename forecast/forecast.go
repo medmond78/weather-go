@@ -1,5 +1,7 @@
 package forecast
 
+import "time"
+
 // Forecast contains the weather for a location.
 type Forecast struct {
 	Currently Weather       `json:"currently"`
@@ -10,6 +12,18 @@ type Forecast struct {
 	Longitude float64       `json:"longitude"`
 	Offset    float64       `json:"offset"`
 	Timezone  string        `json:"timezone"`
+}
+
+// location returns the time zone of the forecast's location, so that its days
+// and hours are shown as they are there.
+func (f Forecast) location() *time.Location {
+	if f.Timezone != "" {
+		if loc, err := time.LoadLocation(f.Timezone); err == nil {
+			return loc
+		}
+	}
+	// The system may have no time zone database.
+	return time.FixedZone("", int(f.Offset*3600))
 }
 
 // Flags describes the flags on a forecast.

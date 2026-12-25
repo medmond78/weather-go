@@ -61,23 +61,23 @@ var (
 	}
 )
 
-func epochFormat(seconds int64) string {
-	epochTime := time.Unix(0, seconds*int64(time.Second))
+func epochFormat(seconds int64, loc *time.Location) string {
+	epochTime := time.Unix(seconds, 0).In(loc)
 	return epochTime.Format("January 2 at 3:04pm MST")
 }
 
-func epochFormatDate(seconds int64) string {
-	epochTime := time.Unix(0, seconds*int64(time.Second))
+func epochFormatDate(seconds int64, loc *time.Location) string {
+	epochTime := time.Unix(seconds, 0).In(loc)
 	return epochTime.Format("January 2 (Monday)")
 }
 
-func epochFormatTime(seconds int64) string {
-	epochTime := time.Unix(0, seconds*int64(time.Second))
+func epochFormatTime(seconds int64, loc *time.Location) string {
+	epochTime := time.Unix(seconds, 0).In(loc)
 	return epochTime.Format("3:04pm MST")
 }
 
-func epochFormatHour(seconds int64) string {
-	epochTime := time.Unix(0, seconds*int64(time.Second))
+func epochFormatHour(seconds int64, loc *time.Location) string {
+	epochTime := time.Unix(seconds, 0).In(loc)
 	s := epochTime.Format("3pm")
 	s = s[:len(s)-1]
 	if len(s) == 2 {
@@ -220,7 +220,7 @@ func PrintCurrent(forecast Forecast, geolocation geocode.Geocode, hideIcon bool)
 	}
 
 	location := colorstring.Color(fmt.Sprintf("[green]%s in %s", geolocation.City, geolocation.Region))
-	fmt.Printf("\nCurrent weather is %s in %s for %s\n", colorstring.Color("[cyan]"+forecast.Currently.Summary), location, colorstring.Color("[cyan]"+epochFormat(forecast.Currently.Time)))
+	fmt.Printf("\nCurrent weather is %s in %s for %s\n", colorstring.Color("[cyan]"+forecast.Currently.Summary), location, colorstring.Color("[cyan]"+epochFormat(forecast.Currently.Time, forecast.location())))
 
 	temp := colorstring.Color(fmt.Sprintf("[magenta]%v%s", forecast.Currently.Temperature, unitsFormat.Degrees))
 	feelslike := colorstring.Color(fmt.Sprintf("[magenta]%v%s", forecast.Currently.ApparentTemperature, unitsFormat.Degrees))
@@ -255,7 +255,7 @@ func PrintCurrent(forecast Forecast, geolocation geocode.Geocode, hideIcon bool)
 			fmt.Printf("Rain chance: %s\n", rainForecast)
 			fmt.Printf("             ")
 			for i := 0; i < 4; i++ {
-				fmt.Printf("%s         ", epochFormatHour(forecast.Hourly.Data[i*4].Time))
+				fmt.Printf("%s         ", epochFormatHour(forecast.Hourly.Data[i*4].Time, forecast.location()))
 			}
 			fmt.Printf("\n\n")
 		}
@@ -267,6 +267,7 @@ func PrintCurrent(forecast Forecast, geolocation geocode.Geocode, hideIcon bool)
 // PrintDaily pretty prints the daily forecast data.
 func PrintDaily(forecast Forecast, days int) error {
 	unitsFormat := UnitFormats[forecast.Flags.Units]
+	loc := forecast.location()
 
 	// Ignore the current day as it's printed before
 	for index, daily := range forecast.Daily.Data[1:] {
@@ -275,14 +276,14 @@ func PrintDaily(forecast Forecast, days int) error {
 			break
 		}
 
-		fmt.Println(colorstring.Color("[magenta]" + epochFormatDate(daily.Time)))
+		fmt.Println(colorstring.Color("[magenta]" + epochFormatDate(daily.Time, loc)))
 
 		tempMax := colorstring.Color(fmt.Sprintf("[blue]%v%s", daily.TemperatureMax, unitsFormat.Degrees))
 		tempMin := colorstring.Color(fmt.Sprintf("[blue]%v%s", daily.TemperatureMin, unitsFormat.Degrees))
 		feelsLikeMax := colorstring.Color(fmt.Sprintf("[cyan]%v%s", daily.ApparentTemperatureMax, unitsFormat.Degrees))
 		feelsLikeMin := colorstring.Color(fmt.Sprintf("[cyan]%v%s", daily.ApparentTemperatureMin, unitsFormat.Degrees))
-		fmt.Printf("The temperature high is %s, feels like %s around %s,\n", tempMax, feelsLikeMax, epochFormatTime(daily.TemperatureMaxTime))
-		fmt.Printf("and low is %s, feels like %s around %s\n\n", tempMin, feelsLikeMin, epochFormatTime(daily.TemperatureMinTime))
+		fmt.Printf("The temperature high is %s, feels like %s around %s,\n", tempMax, feelsLikeMax, epochFormatTime(daily.TemperatureMaxTime, loc))
+		fmt.Printf("and low is %s, feels like %s around %s\n\n", tempMin, feelsLikeMin, epochFormatTime(daily.TemperatureMinTime, loc))
 
 		printCommon(daily, unitsFormat)
 	}

@@ -262,7 +262,7 @@ func (r apiResponse) forecast(units string) Forecast {
 		// The API has no probability for the current conditions.
 		f.Currently.PrecipProbability = f.Hourly.Data[0].PrecipProbability
 		f.Hourly.Icon = f.Hourly.Data[0].Icon
-		f.Hourly.Summary = r.summarizeHours()
+		f.Hourly.Summary = r.summarizeHours(f.location())
 	}
 
 	return f
@@ -331,7 +331,7 @@ func (r apiResponse) hourly(units string) []Weather {
 }
 
 // summarizeHours describes the most severe weather in the coming hours.
-func (r apiResponse) summarizeHours() string {
+func (r apiResponse) summarizeHours(loc *time.Location) string {
 	first := r.firstHour()
 	worst, same := first, true
 	for i := first; i < len(r.Hourly.Time) && i < first+hoursAhead; i++ {
@@ -350,7 +350,7 @@ func (r apiResponse) summarizeHours() string {
 	if worst == first {
 		return fmt.Sprintf("Worst of the next %d hours: %s now.", hoursAhead, summary)
 	}
-	return fmt.Sprintf("Worst of the next %d hours: %s around %s.", hoursAhead, summary, time.Unix(r.Hourly.Time[worst], 0).Format("3pm"))
+	return fmt.Sprintf("Worst of the next %d hours: %s around %s.", hoursAhead, summary, time.Unix(r.Hourly.Time[worst], 0).In(loc).Format("3pm"))
 }
 
 func (r apiResponse) daily(units string) []Weather {
